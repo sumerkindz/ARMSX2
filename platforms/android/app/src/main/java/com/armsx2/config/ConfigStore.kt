@@ -52,7 +52,6 @@ object ConfigStore {
     // One-time flip of existing all-on OSD saves to the new default-off.
     private const val KEY_OSD_OFF_MIGRATED = "config.migrated.osdDefaultOff"
     private const val KEY_OSD_SCALE_MIGRATED = "config.migrated.osdScale65"
-    private const val KEY_DEV9_HDD_DEFAULT_MIGRATED = "config.migrated.dev9HddDefaultOn"
     // One-time reconcile for the fresh-install + reused-data-folder case (people who
     // can't update in place and re-point setup at their old folder). See reconcileReusedFolder.
     private const val KEY_FOLDER_RECONCILE = "config.migrated.folderReconcile"
@@ -165,20 +164,6 @@ object ConfigStore {
         }
         if (!MainActivityRuntime.prefs.getBoolean(KEY_OSD_SCALE_MIGRATED, false)) {
             MainActivityRuntime.prefs.edit { putBoolean(KEY_OSD_SCALE_MIGRATED, true) }
-        }
-
-        // Android's managed PS2 HDD now defaults on. Older full Settings JSON always wrote
-        // dev9HddEnable=false, even when the user had never visited Network settings, so a
-        // one-time migration moves the old global default to on. Per-game blobs are sparse and
-        // deliberately left alone: an explicit per-game choice still overrides the global value.
-        // The migration is intentionally one-shot; a user who switches HDD support off afterward
-        // keeps that choice.
-        if (!MainActivityRuntime.prefs.getBoolean(KEY_DEV9_HDD_DEFAULT_MIGRATED, false)) {
-            if (raw != null && !parsed.network.dev9HddEnable) {
-                parsed = parsed.copy(network = parsed.network.copy(dev9HddEnable = true))
-                dirty = true
-            }
-            MainActivityRuntime.prefs.edit { putBoolean(KEY_DEV9_HDD_DEFAULT_MIGRATED, true) }
         }
 
         if (dirty) saveGlobal(parsed)
