@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/** Covers the Android virtual PS2 HDD default and its one-time upgrade migration. */
+/** Covers the Android virtual PS2 HDD opt-in default and saved user choices. */
 class Dev9HddDefaultTest {
     private lateinit var prefs: FakeSharedPreferences
 
@@ -16,57 +16,49 @@ class Dev9HddDefaultTest {
         MainActivityRuntime.prefs = prefs
     }
 
-    private fun oldSave(hddEnabled: Boolean = false): String =
+    private fun savedSettings(hddEnabled: Boolean): String =
         Settings().toJson().put("dev9HddEnable", hddEnabled).toString()
 
     @Test
-    fun aFreshSettingsProfileStartsWithTheVirtualHddEnabled() {
-        assertTrue(Settings().network.dev9HddEnable)
-        assertTrue(ConfigStore.loadGlobal().network.dev9HddEnable)
+    fun aFreshSettingsProfileStartsWithTheVirtualHddDisabled() {
+        assertFalse(Settings().network.dev9HddEnable)
+        assertFalse(ConfigStore.loadGlobal().network.dev9HddEnable)
     }
 
     @Test
-    fun anExistingGlobalProfileMovesFromTheOldOffDefaultToOn() {
-        prefs.edit().putString("config.global", oldSave()).apply()
-
-        val migrated = ConfigStore.loadGlobal()
-
-        assertTrue(migrated.network.dev9HddEnable)
-        assertTrue(prefs.getBoolean("config.migrated.dev9HddDefaultOn", false))
-        assertTrue(
-            org.json.JSONObject(prefs.getString("config.global", null)!!)
-                .getBoolean("dev9HddEnable"),
-        )
-    }
-
-    @Test
-    fun anExistingEnabledProfileStaysEnabled() {
-        prefs.edit().putString("config.global", oldSave(hddEnabled = true)).apply()
-
-        assertTrue(ConfigStore.loadGlobal().network.dev9HddEnable)
-    }
-
-    @Test
-    fun aUserCanTurnTheHddOffAfterMigrationAndThatChoiceSticks() {
-        prefs.edit().putString("config.global", oldSave()).apply()
-        val migrated = ConfigStore.loadGlobal()
-        assertTrue(migrated.network.dev9HddEnable)
-
-        ConfigStore.saveGlobal(
-            migrated.copy(network = migrated.network.copy(dev9HddEnable = false)),
-        )
+    fun anExistingDisabledProfileStaysDisabled() {
+        prefs.edit().putString("config.global", savedSettings(hddEnabled = false)).apply()
 
         assertFalse(ConfigStore.loadGlobal().network.dev9HddEnable)
     }
 
     @Test
-    fun anExplicitPerGameHddOverrideRemainsInForce() {
-        prefs.edit()
-            .putString("config.global", oldSave())
-            .putString("config.game.SLUS-20001", """{"dev9HddEnable":false}""")
-            .apply()
+    fun anExistingExplicitlyEnabledProfileStaysEnabled() {
+        prefs.edit().putString("config.global", savedSettings(hddEnabled = true)).apply()
 
         assertTrue(ConfigStore.loadGlobal().network.dev9HddEnable)
-        assertFalse(ConfigStore.resolveForGame("SLUS-20001").network.dev9HddEnable)
+    }
+
+    @Test
+    fun aUserCanEnableTheHddAndThatChoicePersists() {
+        val defaults = ConfigStore.loadGlobal()
+        assertFalse(defaults.network.dev9HddEnable)
+
+        ConfigStore.saveGlobal(
+            defaults.copy(network = defaults.network.copy(dev9HddEnable = true)),
+        )
+
+        assertTrue(ConfigStore.loadGlobal().network.dev9HddEnable)
+    }
+
+    @Test
+    fun anExplicitPerGameHddOverrideRemainsInForce() {
+        prefs.edit()
+            .putString("config.global", savedSettings(hddEnabled = false))
+            .putString("config.game.SLUS-20001", """{"dev9HddEnable":true}""")
+            .apply()
+
+        assertFalse(ConfigStore.loadGlobal().network.dev9HddEnable)
+        assertTrue(ConfigStore.resolveForGame("SLUS-20001").network.dev9HddEnable)
     }
 }
