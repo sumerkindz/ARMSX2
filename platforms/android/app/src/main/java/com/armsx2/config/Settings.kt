@@ -708,8 +708,7 @@ data class NetworkSettings(
     /** DEV9/Eth/Hosts — hostname->IP overrides consulted by the INTERNAL DNS server
      *  (DNS mode = Internal). For private/fan servers that redirect specific hostnames. */
     val dev9EthHosts: List<Dev9HostMapping> = emptyList(),
-    /** DEV9/Hdd/HddEnable — virtual PS2 HDD. */
-    /** Android attaches a managed sparse virtual PS2 HDD by default; users can still turn it off in Network settings. */
+    /** DEV9/Hdd/HddEnable — virtual PS2 HDD. Android attaches a managed sparse virtual PS2 HDD by default; users can still turn it off in Network settings. */
     val dev9HddEnable: Boolean = true,
     /** DEV9/Hdd/HddFile — path/name of the virtual HDD image. */
     val dev9HddFile: String = "DEV9hdd.raw",
